@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>心靈稜鏡・恐怖情人十邊形檢測 | 關係風險雷達</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f7f3 0%, #e2ede6 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans TC', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1e3a2f;
+        }
+
+        .main-container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 2rem;
+            scroll-margin-top: 20px;
+        }
+
+        .hero h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #2b6e54, #4c9a78);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+
+        .hero .sub {
+            color: #5f8b78;
+            background: #eef4f0;
+            display: inline-block;
+            padding: 0.3rem 1.2rem;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            margin-top: 0.6rem;
+        }
+
+        .intro-note {
+            background: #ffffffcc;
+            backdrop-filter: blur(4px);
+            border-radius: 28px;
+            padding: 0.8rem 1.5rem;
+            text-align: center;
+            max-width: 750px;
+            margin: 0 auto 2rem auto;
+            font-size: 0.9rem;
+            color: #3e6a58;
+            border: 1px solid #d2e6dc;
+        }
+
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .radar-card {
+            flex: 1.2;
+            min-width: 320px;
+            background: #fffef9;
+            border-radius: 40px;
+            padding: 1.5rem;
+            box-shadow: 0 12px 28px rgba(0, 20, 10, 0.08);
+        }
+
+        .radar-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            padding-left: 0.5rem;
+            color: #2f6b55;
+            border-left: 4px solid #6bb392;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+
+        .score-panel {
+            flex: 0.9;
+            min-width: 280px;
+            background: #fffef9;
+            border-radius: 40px;
+            padding: 1.5rem;
+            box-shadow: 0 12px 28px rgba(0, 20, 10, 0.08);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .total-score-box {
+            text-align: center;
+            padding: 1.2rem;
+            background: #f4faf7;
+            border-radius: 32px;
+            margin-bottom: 1.5rem;
+        }
+
+        .total-score-number {
+            font-size: 3.8rem;
+            font-weight: 800;
+            color: #2b6e54;
+            line-height: 1;
+        }
+
+        .total-score-label {
+            font-size: 0.9rem;
+            color: #5f8b78;
+            letter-spacing: 1px;
+            margin-top: 0.3rem;
+        }
+
+        .risk-badge {
+            padding: 1rem;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1.4rem;
+            text-align: center;
+            margin: 0.8rem 0;
+        }
+
+        .risk-healthy {
+            background: #d9f0e6;
+            color: #2a7f5c;
+            border: 1px solid #aad0bc;
+        }
+
+        .risk-potential {
+            background: #fff1db;
+            color: #c97e2a;
+            border: 1px solid #ffda9e;
+        }
+
+        .risk-danger {
+            background: #ffe4e0;
+            color: #c2442c;
+            border: 1px solid #ffbcae;
+        }
+
+        .description {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #4a6a5c;
+            margin: 1rem 0;
+            background: #f9fcf9;
+            padding: 1rem;
+            border-radius: 24px;
+        }
+
+        .questions-area {
+            background: #fffef9;
+            border-radius: 40px;
+            padding: 1.8rem;
+            margin-top: 1rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03);
+        }
+
+        .questions-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 1.2rem;
+            color: #2f6b55;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .questions-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-height: 560px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .question-card {
+            background: #fafefa;
+            padding: 1rem 1.2rem;
+            border-radius: 28px;
+            border: 1px solid #e0efe7;
+            transition: 0.1s;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+            gap: 0.8rem;
+        }
+
+        .question-text {
+            flex: 1;
+        }
+
+        .question-text strong {
+            font-size: 1rem;
+            color: #1e4a3a;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .question-desc {
+            font-size: 0.75rem;
+            color: #6f9a86;
+            display: block;
+            line-height: 1.4;
+        }
+
+        .selected-score {
+            font-weight: 700;
+            background: #e9f3ef;
+            padding: 0.3rem 0.9rem;
+            border-radius: 40px;
+            font-size: 1rem;
+            color: #2b6e54;
+            white-space: nowrap;
+        }
+
+        /* 選項按鈕組 - 0到10分 */
+        .score-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 0.5rem;
+        }
+
+        .score-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #cde0d6;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #487a64;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: inherit;
+        }
+
+        .score-btn:hover {
+            background: #e2efe8;
+            border-color: #6bb392;
+            transform: scale(1.05);
+        }
+
+        .score-btn.active {
+            background: #4c9a78;
+            border-color: #4c9a78;
+            color: white;
+            box-shadow: 0 2px 8px rgba(76, 154, 120, 0.4);
+        }
+
+        .generate-btn {
+            background: #4c9a78;
+            border: none;
+            padding: 0.9rem 1.5rem;
+            border-radius: 60px;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            margin-top: 1.8rem;
+            width: 100%;
+            font-size: 1rem;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(76, 154, 120, 0.3);
+        }
+
+        .generate-btn:hover {
+            background: #2b6e54;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(43, 110, 84, 0.35);
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            padding: 1.5rem;
+            color: #8cae9c;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 680px) {
+            body {
+                padding: 1rem;
+            }
+            .hero h1 {
+                font-size: 1.6rem;
+            }
+            .risk-badge {
+                font-size: 1.1rem;
+            }
+            .score-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 0.85rem;
+            }
+            .question-text strong {
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <div id="topAnchor" class="hero">
+        <h1>🧩 心靈稜鏡 · 十邊形檢測</h1>
+        <div class="sub">恐怖情人風險評估｜自我覺察・溫柔守護</div>
+    </div>
+    <div class="intro-note">
+        💡 請依據您真實的「伴侶／曖昧對象」近期行為，為以下<strong>十項核心特質</strong>評分（<strong>0~10分</strong>）。<br>
+        0分代表「完全不符合」，10分代表「完全符合」。點擊分數按鈕後，點擊「<strong>結果生成</strong>」查看完整評估。
+    </div>
+
+    <div class="dashboard">
+        <div class="radar-card">
+            <div class="radar-title">📊 恐怖情人十邊形雷達圖</div>
+            <div class="chart-container">
+                <canvas id="radarChart" width="400" height="400" style="width:100%; height:auto; max-width:400px; margin:0 auto; display:block;"></canvas>
+            </div>
+            <div style="text-align: center; margin-top: 0.5rem; font-size: 0.7rem; color: #8cb3a2;">
+                ※ 雷達圖連線區域反映風險輪廓，分數越高越往外延伸
+            </div>
+        </div>
+
+        <div class="score-panel" id="resultPanel">
+            <div class="total-score-box">
+                <div class="total-score-number" id="totalScoreDisplay">0</div>
+                <div class="total-score-label">總分 (滿分100)</div>
+            </div>
+            <div id="riskBadgeContainer" class="risk-badge risk-healthy">健康型</div>
+            <div class="description" id="descText">
+                請為下方十項指標評分（0~10分），完成後點擊「結果生成」按鈕。
+            </div>
+        </div>
+    </div>
+
+    <div class="questions-area">
+        <div class="questions-title">⚖️ 十項核心指標評分 <span style="font-size:0.7rem;">(點擊數字選擇 0~10 分)</span></div>
+        <div class="questions-grid" id="questionsGrid"></div>
+        <button class="generate-btn" id="generateBtn">✨ 結果生成 ✨</button>
+    </div>
+    <footer>⚖️ 本測驗改編自邊緣型人格／控制傾向研究，僅供自我覺察，不可取代專業心理診斷。若關係中出現暴力威脅，請務必尋求113或心理諮商協助。</footer>
+</div>
+
+<script>
+    // 十項問題定義
+    const DIMENSIONS = [
+        { name: "❶ 害怕被拋棄", desc: "會瘋狂努力避免真實或想像中的自己被放棄，無法忍受分離。" },
+        { name: "❷ 不穩定人際關係", desc: "在人際間過度理想化與否定價值兩極端間不斷變換。" },
+        { name: "❸ 衝動行為", desc: "花錢、性、物質濫用、魯莽駕車、暴食等失控衝動行為。" },
+        { name: "❹ 自殘或威脅", desc: "反覆出現自殘、自殺威脅或自我傷害行為。" },
+        { name: "❺ 情緒不穩定", desc: "心情容易過度反應且情緒快速起伏，持續數小時到數天。" },
+        { name: "❻ 長期空虛感", desc: "內心經常感到空洞、無聊，無法填補的匱乏感。" },
+        { name: "❼ 憤怒控制困難", desc: "難以控制憤怒，容易打架、發脾氣、摔東西。" },
+        { name: "❽ 自我形象不穩", desc: "對自體形象和自我感受持續不穩定，自我認同混亂。" },
+        { name: "❾ 解離／妄想傾向", desc: "壓力下出現暫時性妄想意念或嚴重解離症狀。" },
+        { name: "❿ 佔有控制", desc: "佔有慾極強，會嚴格控管伴侶行蹤、社交與通訊。" }
+    ];
+
+    // 分數儲存 (0~10，預設為0)
+    let scores = new Array(10).fill(0);
+    let radarChartInstance = null;
+
+    const totalScoreSpan = document.getElementById("totalScoreDisplay");
+    const riskBadge = document.getElementById("riskBadgeContainer");
+    const descTextEl = document.getElementById("descText");
+    const questionsGrid = document.getElementById("questionsGrid");
+    const generateBtn = document.getElementById("generateBtn");
+    const topAnchor = document.getElementById("topAnchor");
+
+    // 計算總分 (0~10分 * 10項 = 0~100)
+    function computeTotalScore() {
+        let sum = 0;
+        for (let i = 0; i < scores.length; i++) sum += scores[i];
+        return sum;
+    }
+
+    // 根據總分取得風險類型
+    function getRiskProfile(total) {
+        if (total < 60) {
+            return {
+                type: "健康型",
+                styleClass: "risk-healthy",
+                description: "✨ 總分低於60分。目前評估傾向較低，關係中展現相對穩定的互動模式。請持續維持尊重與界線，並關注彼此感受。若有任何微小的不安，仍可與伴侶真誠溝通。"
+            };
+        } else if (total >= 60 && total <= 80) {
+            return {
+                type: "潛在型",
+                styleClass: "risk-potential",
+                description: "⚠️ 總分介於60~80分之間。伴侶或對象已展現部分控制、情緒不穩或邊緣特質，可能在某些壓力情境下出現高風險行為。建議正視這些信號，設立明確界線，並鼓勵對方尋求心理專業評估。"
+            };
+        } else {
+            return {
+                type: "危險型",
+                styleClass: "risk-danger",
+                description: "🔥 總分大於80分。顯示強烈恐怖情人性質：高度控制、情緒劇烈波動、自傷威脅或佔有慾已嚴重影響關係安全。請優先保護自身安全，避免單獨衝突，並立即向親友或113諮詢。"
+            };
+        }
+    }
+
+    // 更新雷達圖（僅顯示連線，不顯示數字標籤）
+    function updateRadarChart() {
+        if (radarChartInstance) {
+            radarChartInstance.data.datasets[0].data = [...scores];
+            radarChartInstance.update();
+        }
+    }
+
+    // 初始化雷達圖（不添加自訂數字標籤）
+    function initRadarChart() {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if (radarChartInstance) radarChartInstance.destroy();
+        
+        radarChartInstance = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: DIMENSIONS.map(d => d.name),
+                datasets: [{
+                    label: '風險特質分數 (0~10)',
+                    data: [...scores],
+                    backgroundColor: 'rgba(107, 179, 146, 0.3)',
+                    borderColor: '#4c9a78',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#2b6e54',
+                    pointBorderColor: '#ffffff',
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBorderWidth: 2,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    r: {
+                        beginAtZero: true,
+                        max: 10,
+                        min: 0,
+                        ticks: { 
+                            stepSize: 2, 
+                            backdropColor: 'transparent', 
+                            color: '#5e8c78', 
+                            font: { size: 10 },
+                            callback: function(value) {
+                                return value + '分';
+                            }
+                        },
+                        grid: { color: '#cde0d6', circular: true },
+                        angleLines: { color: '#d6e6de' },
+                        pointLabels: { 
+                            font: { size: 11, weight: '500' }, 
+                            color: '#2f6b55' 
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: { 
+                        callbacks: { 
+                            label: (ctx) => `${ctx.label}: ${ctx.raw} 分` 
+                        } 
+                    },
+                    legend: { 
+                        position: 'top', 
+                        labels: { font: { size: 11 }, color: '#487a64' } 
+                    }
+                }
+            }
+        });
+        // 不添加自訂數值標籤，保持雷達圖簡潔
+    }
+
+    // 更新所有UI（總分、風險標籤、雷達圖）
+    function updateAllUI() {
+        const total = computeTotalScore();
+        totalScoreSpan.innerText = total;
+        const profile = getRiskProfile(total);
+        riskBadge.innerText = profile.type;
+        riskBadge.className = `risk-badge ${profile.styleClass}`;
+        descTextEl.innerText = profile.description;
+        updateRadarChart();
+    }
+
+    // 設定單項分數
+    function setScore(index, newVal) {
+        if (newVal < 0) newVal = 0;
+        if (newVal > 10) newVal = 10;
+        scores[index] = newVal;
+        
+        // 更新該題目顯示的分數
+        const scoreSpan = document.getElementById(`scoreValue_${index}`);
+        if (scoreSpan) scoreSpan.innerText = `${newVal} 分`;
+        
+        // 更新該題目按鈕的 active 狀態
+        const btns = document.querySelectorAll(`.score-group-${index} .score-btn`);
+        btns.forEach(btn => {
+            const btnVal = parseInt(btn.getAttribute('data-value'));
+            if (btnVal === newVal) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        
+        updateAllUI();
+    }
+
+    // 為每個問題生成 0~10 的按鈕組
+    function createScoreButtons(index, currentScore) {
+        const container = document.createElement('div');
+        container.className = `score-options score-group-${index}`;
+        
+        for (let i = 0; i <= 10; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'score-btn';
+            if (i === currentScore) btn.classList.add('active');
+            btn.textContent = i;
+            btn.setAttribute('data-value', i);
+            btn.addEventListener('click', (function(val) {
+                return function() {
+                    setScore(index, val);
+                };
+            })(i));
+            container.appendChild(btn);
+        }
+        return container;
+    }
+
+    // 生成所有問題區塊
+    function renderQuestions() {
+        questionsGrid.innerHTML = '';
+        
+        for (let i = 0; i < DIMENSIONS.length; i++) {
+            const dim = DIMENSIONS[i];
+            const currentScore = scores[i];
+            
+            const questionCard = document.createElement('div');
+            questionCard.className = 'question-card';
+            
+            // 標題區
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'question-header';
+            headerDiv.innerHTML = `
+                <div class="question-text">
+                    <strong>${dim.name}</strong>
+                    <span class="question-desc">${dim.desc}</span>
+                </div>
+                <span class="selected-score" id="scoreValue_${i}">${currentScore} 分</span>
+            `;
+            
+            // 按鈕組
+            const buttonsContainer = createScoreButtons(i, currentScore);
+            
+            questionCard.appendChild(headerDiv);
+            questionCard.appendChild(buttonsContainer);
+            questionsGrid.appendChild(questionCard);
+        }
+    }
+    
+    // 結果生成：跳回頂部、更新總分、確保雷達圖完整顯示
+    function generateResults() {
+        // 更新所有UI
+        updateAllUI();
+        
+        // 視覺回饋
+        generateBtn.style.transform = 'scale(0.98)';
+        setTimeout(() => { generateBtn.style.transform = ''; }, 150);
+        
+        // 高亮結果區
+        const resultPanel = document.getElementById('resultPanel');
+        if (resultPanel) {
+            resultPanel.style.transition = 'box-shadow 0.3s';
+            resultPanel.style.boxShadow = '0 0 0 3px #6bb392, 0 12px 28px rgba(0, 20, 10, 0.08)';
+            setTimeout(() => { resultPanel.style.boxShadow = ''; }, 800);
+        }
+        
+        // 平滑滾動到頁面頂部
+        topAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        
+        // 確保雷達圖重新繪製
+        setTimeout(() => {
+            if (radarChartInstance) {
+                radarChartInstance.update();
+            }
+        }, 100);
+    }
+    
+    // 初始化頁面
+    function init() {
+        renderQuestions();
+        initRadarChart();
+        updateAllUI();
+    }
+    
+    generateBtn.addEventListener('click', generateResults);
+    init();
+    
+    window.addEventListener('resize', () => {
+        if (radarChartInstance) {
+            radarChartInstance.resize();
+            radarChartInstance.update();
+        }
+    });
+</script>
+</body>
+</html>
